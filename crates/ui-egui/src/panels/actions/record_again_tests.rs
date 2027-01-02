@@ -610,5 +610,24 @@ fn confirming_a_recorded_tree_step_during_playback_is_the_last_ok() {
     assert_eq!(sent["leavesType"], json!("1"), "a leavesType the step left out keeps the row's default");
 }
 
+#[test]
+fn record_again_keeps_the_solid_color_layer_properties() {
+    let props = json!({"name": "Fill", "labelColor": "blue", "mode": "Multiply", "opacity": 0.5, "clipped": false});
+    let mut recorded = props.clone();
+    recorded["color"] = json!("#336699");
+    let mut h = harness("layer.newFillLayer.solidColor", recorded);
+    let outline = json!({"subpaths": [{"closed": true, "knots": [[1, 1], [6, 1], [6, 5]]}]});
+    h.state_mut().run("path.set", json!({"name": "work", "path": outline})).unwrap();
+    let id = open(&mut h);
+    let fields = h.state().framework.dialogs.open_dialogs().into_iter().find(|d| d.id == id).unwrap().fields.unwrap();
+    assert!(props.as_object().unwrap().keys().all(|key| fields.get(key.as_str()).is_none()));
+    confirm(&mut h, id).unwrap();
+    assert!(!is_open(&h, id));
+    let step = &h.state().session.actions().list.action(0).unwrap().steps[0];
+    for (key, value) in props.as_object().unwrap() {
+        assert_eq!(step.params.get(key), Some(value));
+    }
+}
+
 #[path = "unchanged_scripted_values_tests.rs"]
 mod unchanged_scripted_values_tests;
